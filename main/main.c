@@ -246,3 +246,6 @@ void app_main(void)
     }
 }
 /* this is add for git test content*/
+void test_function(){
+    int a=666;
+}
