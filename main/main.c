@@ -58,6 +58,7 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                     case 0xBA:
                     {
                         str = "POWER";
+                        send_buff=0x04;
                         break;
                     }
                     
