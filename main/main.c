@@ -1,22 +1,3 @@
-/**
- ******************************************************************************
- * @file        main.c
- * @author      正点原子团队(ALIENTEK)
- * @version     V1.0
- * @date        2025-01-01
- * @brief       RMT RX实验
- * @license     Copyright (c) 2020-2032, 广州市星翼电子科技有限公司
- ******************************************************************************
- * @attention
- * 
- * 实验平台:正点原子 ESP32-S3 开发板
- * 在线视频:www.yuanzige.com
- * 技术论坛:www.openedv.com
- * 公司网址:www.alientek.com
- * 购买地址:openedv.taobao.com
- ******************************************************************************
- */
-
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "led.h"
@@ -28,6 +9,9 @@
 #include <stdio.h>
 #include "EXIT.h"
 #include "myuart.h"
+
+#include "wifi_manager.h"
+#include "cmd_led.h"
 
 int count=0;
 uint8_t send_buff=0x00;
@@ -213,10 +197,111 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
         }
     }
 }
+//wifi function
+static void phone_cmd_rx(const char *cmd, size_t len, void *user_ctx)
+{
+    char buf[128];
+    size_t copy_len;
+    int i;
 
+    (void)user_ctx;
 
+    memset(buf, 0, sizeof(buf));
+
+    copy_len = len;
+    if (copy_len > sizeof(buf) - 1) {
+        copy_len = sizeof(buf) - 1;
+    }
+
+    memcpy(buf, cmd, copy_len);
+    buf[copy_len] = '\0';
+
+    for (i = (int)strlen(buf) - 1; i >= 0; --i) {
+        if (buf[i] == '\r' || buf[i] == '\n' || buf[i] == ' ' || buf[i] == '\t') {
+            buf[i] = '\0';
+        } else {
+            break;
+        }
+    }
+
+    ESP_LOGI(TAG, "phone cmd = [%s]", buf);
+
+    /* 先只打印，不做业务动作 */
+    if (strcmp(buf, "ON") == 0) {
+        ESP_LOGI(TAG, "CMD => ON");
+    } else if (strcmp(buf, "OFF") == 0) {
+        ESP_LOGI(TAG, "CMD => OFF");
+    } else if (strcmp(buf, "BREATH") == 0) {
+        ESP_LOGI(TAG, "CMD => BREATH");
+    } else if (strcmp(buf, "BLINK") == 0) {
+        ESP_LOGI(TAG, "CMD => BLINK");
+    } else {
+        ESP_LOGW(TAG, "unknown cmd: %s", buf);
+    }
+}
+static void on_wifi_connected(void *user_ctx)
+{
+    cmd_server_config_t cfg;
+    esp_err_t ret;
+
+    (void)user_ctx;
+
+    ESP_LOGI(TAG, "wifi connected, ip=%s", wifi_manager_get_ip_str());
+
+    if (cmd_server_is_running()) {
+        ESP_LOGI(TAG, "cmd server already running");
+        return;
+    }
+
+    memset(&cfg, 0, sizeof(cfg));
+    cfg.port = 5000;
+    cfg.rx_buf_size = 128;
+    cfg.rx_cb = phone_cmd_rx;
+    cfg.user_ctx = NULL;
+
+    ret = cmd_server_start(&cfg);
+    if (ret == ESP_OK) {
+        ESP_LOGI(TAG, "cmd server started, ip=%s port=%d",
+                 wifi_manager_get_ip_str(), cfg.port);
+    } else {
+        ESP_LOGE(TAG, "cmd_server_start failed");
+    }
+}
+
+static void on_wifi_disconnected(void *user_ctx)
+{
+    (void)user_ctx;
+
+    ESP_LOGW(TAG, "wifi disconnected");
+    cmd_server_stop();
+}
+
+//end 
 void app_main(void)
 {
+    //this is add for wifi content
+    esp_err_t ret;
+    ret = wifi_manager_init();
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "wifi_manager_init failed");
+        return;
+    }
+
+    wifi_manager_register_connected_cb(on_wifi_connected, NULL);
+    wifi_manager_register_disconnected_cb(on_wifi_disconnected, NULL);
+
+    ret = wifi_manager_start_saved_sta();
+    if (ret != ESP_OK) {
+        ESP_LOGW(TAG, "start saved sta failed, start smartconfig");
+        wifi_manager_start_smartconfig();
+        return;
+    }
+
+    if (!wifi_manager_wait_connected(8000)) {
+        ESP_LOGW(TAG, "saved wifi connect timeout, start smartconfig");
+        wifi_manager_start_smartconfig();
+    }
+    //end
     rmt_rx_done_event_data_t rx_data;
     
     led_init();                 /*   */
@@ -229,21 +314,25 @@ void app_main(void)
 
     uart_tx_init();
 
-    spilcd_show_string(30,  50, 200, 16, 16, "ESP32-S3", RED);
-    spilcd_show_string(30,  70, 200, 16, 16, "RMT RX TEST", RED);
-    spilcd_show_string(30,  90, 200, 16, 16, "ATOM@ALIENTEK", RED);
-    spilcd_show_string(30, 110, 200, 16, 16, "KEYVAL:", RED);
-    spilcd_show_string(30, 130, 200, 16, 16, "SYMBOL:", RED);
-    spilcd_show_string(30, 150, 200, 16, 16, "COUNT:", RED);//自己添加
 
-    while (1)
-    {
-        if (xQueueReceive(receive_queue, &rx_data, pdMS_TO_TICKS(1000)) == pdPASS)  
-        {
-            rmt_rx_scan(rx_data.received_symbols, rx_data.num_symbols);                                     /* 解析接收符号并打印结果 */
-            ESP_ERROR_CHECK(rmt_receive(rx_channel, raw_symbols, sizeof(raw_symbols), &receive_config));    /* 重新开始接收 */
-        }
-        vTaskDelay(pdMS_TO_TICKS(10));
-    }
+
+
+
+
+    // spilcd_show_string(30,  50, 200, 16, 16, "ESP32-S3", RED);
+    // spilcd_show_string(30,  70, 200, 16, 16, "RMT RX TEST", RED);
+    // spilcd_show_string(30,  90, 200, 16, 16, "ATOM@ALIENTEK", RED);
+    // spilcd_show_string(30, 110, 200, 16, 16, "KEYVAL:", RED);
+    // spilcd_show_string(30, 130, 200, 16, 16, "SYMBOL:", RED);
+    // spilcd_show_string(30, 150, 200, 16, 16, "COUNT:", RED);//自己添加
+
+    // while (1)
+    // {
+    //     if (xQueueReceive(receive_queue, &rx_data, pdMS_TO_TICKS(1000)) == pdPASS)  
+    //     {
+    //         rmt_rx_scan(rx_data.received_symbols, rx_data.num_symbols);                                     /* 解析接收符号并打印结果 */
+    //         ESP_ERROR_CHECK(rmt_receive(rx_channel, raw_symbols, sizeof(raw_symbols), &receive_config));    /* 重新开始接收 */
+    //     }
+    //     vTaskDelay(pdMS_TO_TICKS(10));
+    // }
 }
-/* this is add for git test content*/

@@ -6,7 +6,9 @@ set(src_dirs
             SPILCD
             EXIT
             UART
-            RMT_RX)
+            RMT_RX
+            WIFI
+            CMD)
 
 set(include_dirs
             LED
@@ -16,11 +18,18 @@ set(include_dirs
             SPILCD
             EXIT
             UART
-            RMT_RX)
+            RMT_RX
+            WIFI
+            CMD)
 
 set(requires
             driver
-            esp_lcd)
+            esp_lcd
+            log
+            esp_wifi
+            esp_event
+            esp_netif
+            nvs_flash)
 
 idf_component_register(SRC_DIRS ${src_dirs} INCLUDE_DIRS ${include_dirs} REQUIRES ${requires})
 
