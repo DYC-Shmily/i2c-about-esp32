@@ -15,6 +15,7 @@
 
 int count=0;
 uint8_t send_buff=0x00;
+uint8_t send_buff_wifi=0x00;
 const char *TAG = "rmt_rx";
 
 /**
@@ -227,17 +228,22 @@ static void phone_cmd_rx(const char *cmd, size_t len, void *user_ctx)
     ESP_LOGI(TAG, "phone cmd = [%s]", buf);
 
     /* 先只打印，不做业务动作 */
-    if (strcmp(buf, "ON") == 0) {
-        ESP_LOGI(TAG, "CMD => ON");
-    } else if (strcmp(buf, "OFF") == 0) {
-        ESP_LOGI(TAG, "CMD => OFF");
-    } else if (strcmp(buf, "BREATH") == 0) {
+    if (strcmp(buf, "left") == 0) {
+        ESP_LOGI(TAG, "CMD => LEFT");
+        send_buff_wifi=0x01;
+    } else if (strcmp(buf, "right") == 0) {
+        ESP_LOGI(TAG, "CMD => RIGHT");
+        send_buff_wifi=0x02;
+    } else if (strcmp(buf, "breath") == 0) {
+        send_buff_wifi=0x03;
         ESP_LOGI(TAG, "CMD => BREATH");
-    } else if (strcmp(buf, "BLINK") == 0) {
-        ESP_LOGI(TAG, "CMD => BLINK");
+    } else if (strcmp(buf, "close") == 0) {
+        send_buff_wifi=0x04;
+        ESP_LOGI(TAG, "CMD => CLOSE");
     } else {
         ESP_LOGW(TAG, "unknown cmd: %s", buf);
     }
+    uart_send_bytes(&send_buff_wifi,1);
 }
 static void on_wifi_connected(void *user_ctx)
 {
@@ -313,11 +319,6 @@ void app_main(void)
     EXIT_Init();                 //按键测试
 
     uart_tx_init();
-
-
-
-
-
 
     // spilcd_show_string(30,  50, 200, 16, 16, "ESP32-S3", RED);
     // spilcd_show_string(30,  70, 200, 16, 16, "RMT RX TEST", RED);
