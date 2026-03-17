@@ -30,7 +30,3 @@ void uart_send_bytes(const uint8_t *data, size_t len)
     uart_write_bytes(UART_PORT, (const char *)data, len);
 }
 
-void uart_send_string(const char *str)
-{
-    uart_write_bytes(UART_PORT, str, strlen(str));
-}

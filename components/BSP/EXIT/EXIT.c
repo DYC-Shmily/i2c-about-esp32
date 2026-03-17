@@ -1,15 +1,12 @@
 #include "EXIT.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-extern int count;
 static void IRAM_ATTR exit_gpio_isr_handler(void *arg)
 {
 	vTaskDelay(100);
     uint32_t gpio_num = (uint32_t) arg;
     if (gpio_num == BOOT_INT_GPIO_PIN)
     {
-        led_tragger();
-        count++;
     }
 }
 

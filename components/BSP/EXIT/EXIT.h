@@ -1,7 +1,5 @@
 #ifndef _EXIT__
 #define _EXIT__
-
-#include "LED.h"
 #include "driver/gpio.h"
 #include "esp_system.h"
 

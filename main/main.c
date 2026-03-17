@@ -1,6 +1,5 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "led.h"
 #include "my_spi.h"
 #include "spilcd.h"
 #include "myiic.h"
@@ -13,7 +12,6 @@
 #include "wifi_manager.h"
 #include "cmd_led.h"
 
-int count=0;
 uint8_t send_buff=0x00;
 uint8_t send_buff_wifi=0x00;
 const char *TAG = "rmt_rx";
@@ -100,9 +98,7 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                     
                     case 0xE9:
                     {
-                        led_tragger();
                         str = "1";
-                        count++;
                         break;
                     }
                     
@@ -174,8 +170,6 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                 sprintf((char *)tbuf, "%s", str);
                 spilcd_show_string(86, 130, 200, 16, 16, (char *)tbuf, BLUE);
                 send_buff=0x00;
-
-                spilcd_show_num(86, 150,count, 10, 16,BLUE);//额外添加
 
                 ESP_LOGI(TAG, "KEYVAL = %d, Command=%04X", rmt_data, s_nec_code_command);
             }
@@ -310,30 +304,28 @@ void app_main(void)
     //end
     rmt_rx_done_event_data_t rx_data;
     
-    led_init();                 /*   */
     my_spi_init();              /* SPI初始化 */
     myiic_init();               /* IIC初始化 */
     xl9555_init();              /* 初始化按键 */
     spilcd_init();              /* LCD屏初始化 */
     rmt_nec_rx_init();          /* 红外接收初始化 */
-    EXIT_Init();                 //按键测试
 
     uart_tx_init();
 
-    // spilcd_show_string(30,  50, 200, 16, 16, "ESP32-S3", RED);
-    // spilcd_show_string(30,  70, 200, 16, 16, "RMT RX TEST", RED);
-    // spilcd_show_string(30,  90, 200, 16, 16, "ATOM@ALIENTEK", RED);
-    // spilcd_show_string(30, 110, 200, 16, 16, "KEYVAL:", RED);
-    // spilcd_show_string(30, 130, 200, 16, 16, "SYMBOL:", RED);
-    // spilcd_show_string(30, 150, 200, 16, 16, "COUNT:", RED);//自己添加
+    spilcd_show_string(30,  50, 200, 16, 16, "ESP32-S3", RED);
+    spilcd_show_string(30,  70, 200, 16, 16, "RMT RX TEST", RED);
+    spilcd_show_string(30,  90, 200, 16, 16, "ATOM@ALIENTEK", RED);
+    spilcd_show_string(30, 110, 200, 16, 16, "KEYVAL:", RED);
+    spilcd_show_string(30, 130, 200, 16, 16, "SYMBOL:", RED);
 
-    // while (1)
-    // {
-    //     if (xQueueReceive(receive_queue, &rx_data, pdMS_TO_TICKS(1000)) == pdPASS)  
-    //     {
-    //         rmt_rx_scan(rx_data.received_symbols, rx_data.num_symbols);                                     /* 解析接收符号并打印结果 */
-    //         ESP_ERROR_CHECK(rmt_receive(rx_channel, raw_symbols, sizeof(raw_symbols), &receive_config));    /* 重新开始接收 */
-    //     }
-    //     vTaskDelay(pdMS_TO_TICKS(10));
-    // }
+
+    while (1)
+    {
+        if (xQueueReceive(receive_queue, &rx_data, pdMS_TO_TICKS(1000)) == pdPASS)  
+        {
+            rmt_rx_scan(rx_data.received_symbols, rx_data.num_symbols);                                     /* 解析接收符号并打印结果 */
+            ESP_ERROR_CHECK(rmt_receive(rx_channel, raw_symbols, sizeof(raw_symbols), &receive_config));    /* 重新开始接收 */
+        }
+        vTaskDelay(pdMS_TO_TICKS(10));
+    }
 }

@@ -12,5 +12,4 @@
 #define UART_BAUD_RATE  9600
 void uart_tx_init(void);
 void uart_send_bytes(const uint8_t *data, size_t len);
-void uart_send_string(const char *str);
 #endif

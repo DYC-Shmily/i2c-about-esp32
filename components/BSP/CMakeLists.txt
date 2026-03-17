@@ -1,5 +1,4 @@
 set(src_dirs
-            LED
             MYIIC
             XL9555
             MYSPI
@@ -11,7 +10,6 @@ set(src_dirs
             CMD)
 
 set(include_dirs
-            LED
             MYIIC
             XL9555
             MYSPI
