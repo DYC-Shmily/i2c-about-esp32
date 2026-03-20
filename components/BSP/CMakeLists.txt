@@ -7,6 +7,7 @@ set(src_dirs
             UART
             RMT_RX
             WIFI
+            IIC_WIFI
             CMD)
 
 set(include_dirs
@@ -18,6 +19,7 @@ set(include_dirs
             UART
             RMT_RX
             WIFI
+            IIC_WIFI
             CMD)
 
 set(requires

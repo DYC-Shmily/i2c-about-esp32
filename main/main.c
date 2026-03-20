@@ -12,9 +12,12 @@
 #include "wifi_manager.h"
 #include "cmd_led.h"
 
+#include "iic_wifi.h"
+#include "transfer_stm32.h"
 uint8_t send_buff=0x00;
 uint8_t send_buff_wifi=0x00;
 const char *TAG = "rmt_rx";
+esp_err_t x_send_tag;
 
 /**
  * @brief       根据NEC编码解析红外协议并打印指令结果
@@ -163,7 +166,11 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                     }
                         
                 }
-                uart_send_bytes(&send_buff,1);
+                // uart_send_bytes(&send_buff,1);
+                x_send_tag=mystm32_writebyte(send_buff);
+                if (x_send_tag != ESP_OK) {
+                         ESP_LOGE(TAG, "mystm32_writebyte failed: %s", esp_err_to_name(x_send_tag));
+                }
                 spilcd_fill(86, 110, 286, 150, WHITE);
                 sprintf((char *)tbuf, "%d", rmt_data);
                 spilcd_show_string(86, 110, 200, 16, 16, (char *)tbuf, BLUE);
@@ -237,7 +244,8 @@ static void phone_cmd_rx(const char *cmd, size_t len, void *user_ctx)
     } else {
         ESP_LOGW(TAG, "unknown cmd: %s", buf);
     }
-    uart_send_bytes(&send_buff_wifi,1);
+    mystm32_writebyte(send_buff_wifi);
+    // uart_send_bytes(&send_buff_wifi,1);
 }
 static void on_wifi_connected(void *user_ctx)
 {
@@ -304,12 +312,14 @@ void app_main(void)
     //end
     rmt_rx_done_event_data_t rx_data;
     
+
     my_spi_init();              /* SPI初始化 */
     myiic_init();               /* IIC初始化 */
     xl9555_init();              /* 初始化按键 */
     spilcd_init();              /* LCD屏初始化 */
     rmt_nec_rx_init();          /* 红外接收初始化 */
 
+    mystm32_iic_init();
     uart_tx_init();
 
     spilcd_show_string(30,  50, 200, 16, 16, "ESP32-S3", RED);
