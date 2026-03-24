@@ -29,7 +29,7 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
 {
     uint8_t rmt_data = 0;
     uint8_t tbuf[40];
-    char *str = 0;
+    char *str = "UNKNOWN";
 
     switch (symbol_num)         /* 解码RMT接收数据 */
     {

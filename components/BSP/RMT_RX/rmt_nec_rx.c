@@ -66,7 +66,7 @@ esp_err_t rmt_nec_rx_init(void)
     ESP_ERROR_CHECK(rmt_new_rx_channel(&rx_channel_cfg, &rx_channel));  /* 创建接收通道 */
 
     /* 配置红外接收完成回调 */
-    receive_queue = xQueueCreate(1, sizeof(rmt_rx_done_event_data_t));  /* 创建消息队列，用于接收红外编码 */
+    receive_queue = xQueueCreate(4, sizeof(rmt_rx_done_event_data_t));  /* 创建消息队列，用于接收红外编码 */
     assert(receive_queue);
     rmt_rx_event_callbacks_t cbs = {
         .on_recv_done = rmt_nec_rx_done_callback,                       /* RMT信号接收完成回调函数 */
