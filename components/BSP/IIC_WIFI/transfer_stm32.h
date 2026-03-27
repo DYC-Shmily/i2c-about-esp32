@@ -7,6 +7,6 @@
 
 void mystm32_iic_init(void);
 esp_err_t mystm32_writebyte(uint8_t data);
-esp_err_t mystm32_write(const uint8_t *data, size_t len);
-
+esp_err_t mystm32_readbyte(uint8_t *stauts);
+esp_err_t mystm32_writebyte_readstatus(uint8_t cmd, uint8_t *status);
 #endif

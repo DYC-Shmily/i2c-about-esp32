@@ -14,11 +14,18 @@
 
 #include "iic_wifi.h"
 #include "transfer_stm32.h"
-uint8_t send_buff=0x00;
+static uint8_t send_buff=0x00;
+static uint8_t LED_status=0x04;
 uint8_t send_buff_wifi=0x00;
 const char *TAG = "rmt_rx";
 esp_err_t x_send_tag;
-
+const char *LED_MODE[] = {
+    "LED_MODE_ON",
+    "LED_MODE_BREATH",
+    "LED_MODE_OFF",
+    "LED_MODE_WARN",
+    "LED_MODE_defalut"
+};	
 /**
  * @brief       根据NEC编码解析红外协议并打印指令结果
  * @param       rmt_nec_symbols : 数据帧
@@ -45,6 +52,7 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                     {
                         str = "POWER";
                         send_buff=0x04;
+                        x_send_tag=mystm32_writebyte(send_buff);
                         break;
                     }
                     
@@ -64,12 +72,14 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                     {
                         str = "BACK";
                         send_buff=0x01;
+                        x_send_tag=mystm32_writebyte(send_buff);
                         break;
                     }
                     
                     case 0xBF:
                     {
                         send_buff=0x03;
+                        x_send_tag=mystm32_writebyte(send_buff);
                         str = "PLAY/PAUSE";
                         break;
                     }
@@ -78,6 +88,7 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                     {
                         str = "FORWARD";
                         send_buff=0x02;
+                        x_send_tag=mystm32_writebyte(send_buff);
                         break;
                     }
                     
@@ -167,17 +178,13 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                         
                 }
                 // uart_send_bytes(&send_buff,1);
-                x_send_tag=mystm32_writebyte(send_buff);
-                if (x_send_tag != ESP_OK) {
-                         ESP_LOGE(TAG, "mystm32_writebyte failed: %s", esp_err_to_name(x_send_tag));
-                }
                 spilcd_fill(86, 110, 286, 150, WHITE);
                 sprintf((char *)tbuf, "%d", rmt_data);
                 spilcd_show_string(86, 110, 200, 16, 16, (char *)tbuf, BLUE);
                 sprintf((char *)tbuf, "%s", str);
                 spilcd_show_string(86, 130, 200, 16, 16, (char *)tbuf, BLUE);
-                send_buff=0x00;
-
+                spilcd_show_string(86, 150, 200, 16, 16, LED_MODE[LED_status], GREEN);
+                // send_buff=0x00;
                 ESP_LOGI(TAG, "KEYVAL = %d, Command=%04X", rmt_data, s_nec_code_command);
             }
             break;
@@ -327,8 +334,7 @@ void app_main(void)
     spilcd_show_string(30,  90, 200, 16, 16, "ATOM@ALIENTEK", RED);
     spilcd_show_string(30, 110, 200, 16, 16, "KEYVAL:", RED);
     spilcd_show_string(30, 130, 200, 16, 16, "SYMBOL:", RED);
-
-
+    spilcd_show_string(30, 150, 200, 16, 16, "MODE:", BLUE);
     while (1)
     {
         if (xQueueReceive(receive_queue, &rx_data, pdMS_TO_TICKS(1000)) == pdPASS)  

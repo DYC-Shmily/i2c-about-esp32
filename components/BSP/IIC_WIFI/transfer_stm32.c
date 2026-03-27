@@ -37,16 +37,24 @@ esp_err_t mystm32_writebyte(uint8_t data)
     ESP_LOGI(TAG1,"data is ok");
     return i2c_master_transmit(stm32_dev_handle, &data, 1, -1);
 }
-
-esp_err_t mystm32_write(const uint8_t *data, size_t len)
+esp_err_t mystm32_readbyte(uint8_t *status){
+    if (stm32_dev_handle == NULL || status == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    return i2c_master_receive(stm32_dev_handle, status, 1, -1);
+}
+esp_err_t mystm32_writebyte_readstatus(uint8_t cmd, uint8_t *status)
 {
-    if (data == NULL || len == 0) {
+    if (stm32_dev_handle == NULL || status == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
 
-    if (stm32_dev_handle == NULL) {
-        return ESP_ERR_INVALID_STATE;
-    }
-
-    return i2c_master_transmit(stm32_dev_handle, data, len, -1);
+    return i2c_master_transmit_receive(
+        stm32_dev_handle,
+        &cmd,
+        1,
+        status,
+        1,
+        -1
+    );
 }
