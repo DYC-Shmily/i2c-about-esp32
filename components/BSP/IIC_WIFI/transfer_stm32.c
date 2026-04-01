@@ -10,7 +10,6 @@
 #include "esp_log.h"
 
 static i2c_master_dev_handle_t stm32_dev_handle = NULL;
-static const char *TAG1="transfer";
 void mystm32_iic_init(void)
 {
 
@@ -34,14 +33,13 @@ esp_err_t mystm32_writebyte(uint8_t data)
     if (stm32_dev_handle == NULL) {
         return ESP_ERR_INVALID_STATE;
     }
-    ESP_LOGI(TAG1,"data is ok");
-    return i2c_master_transmit(stm32_dev_handle, &data, 1, -1);
+    return i2c_master_transmit(stm32_dev_handle, &data, 1, pdMS_TO_TICKS(20));
 }
 esp_err_t mystm32_readbyte(uint8_t *status){
     if (stm32_dev_handle == NULL || status == NULL) {
         return ESP_ERR_INVALID_ARG;
     }
-    return i2c_master_receive(stm32_dev_handle, status, 1, -1);
+    return i2c_master_receive(stm32_dev_handle, status, 1, pdMS_TO_TICKS(20));
 }
 esp_err_t mystm32_writebyte_readstatus(uint8_t cmd, uint8_t *status)
 {
@@ -55,6 +53,6 @@ esp_err_t mystm32_writebyte_readstatus(uint8_t cmd, uint8_t *status)
         1,
         status,
         1,
-        -1
+        pdMS_TO_TICKS(20)
     );
 }

@@ -6,7 +6,7 @@
 #include "esp_err.h"
 
 #define IIC_NUM_PORT_WIFI       I2C_NUM_1        /* IIC1 */
-#define IIC_SPEED_CLK_WIFI      100000           /* 速率400K */
+#define IIC_SPEED_CLK_WIFI      100000           /* 速率100K */
 #define IIC_SDA_GPIO_PIN_WIFI   GPIO_NUM_19      /* IIC1_SDA引脚 */
 #define IIC_SCL_GPIO_PIN_WIFI   GPIO_NUM_20      /* IIC1_SCL引脚 */
 

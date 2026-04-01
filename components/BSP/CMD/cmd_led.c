@@ -47,12 +47,8 @@ esp_err_t cmd_server_start(const cmd_server_config_t *cfg)
     s_cfg = *cfg;
     s_stop_requested = false;
 
-    if (xTaskCreate(tcp_server_task,
-                    "tcp_server_task",
-                    4096,
-                    NULL,
-                    4,
-                    &s_server_task) != pdPASS) {
+    if (xTaskCreate(tcp_server_task,"tcp_server_task",4096,NULL,4,&s_server_task) != pdPASS)
+    {
         s_server_task = NULL;
         return ESP_FAIL;
     }

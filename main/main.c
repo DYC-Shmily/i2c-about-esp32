@@ -19,11 +19,12 @@ static uint8_t LED_status=0x04;
 uint8_t send_buff_wifi=0x00;
 const char *TAG = "rmt_rx";
 esp_err_t x_send_tag;
+esp_err_t x_read_tag;
 const char *LED_MODE[] = {
-    "LED_MODE_ON",
-    "LED_MODE_BREATH",
-    "LED_MODE_OFF",
-    "LED_MODE_WARN",
+    "LED_MODE_ON     ",
+    "LED_MODE_BREATH ",
+    "LED_MODE_OFF    ",
+    "LED_MODE_WARN   ",
     "LED_MODE_defalut"
 };	
 /**
@@ -34,6 +35,7 @@ const char *LED_MODE[] = {
  */
 void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
 {
+    uint8_t commend=0;
     uint8_t rmt_data = 0;
     uint8_t tbuf[40];
     char *str = "UNKNOWN";
@@ -52,7 +54,7 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                     {
                         str = "POWER";
                         send_buff=0x04;
-                        x_send_tag=mystm32_writebyte(send_buff);
+                        commend=1;
                         break;
                     }
                     
@@ -72,14 +74,14 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                     {
                         str = "BACK";
                         send_buff=0x01;
-                        x_send_tag=mystm32_writebyte(send_buff);
+                        commend=1;
                         break;
                     }
                     
                     case 0xBF:
                     {
                         send_buff=0x03;
-                        x_send_tag=mystm32_writebyte(send_buff);
+                        commend=1;
                         str = "PLAY/PAUSE";
                         break;
                     }
@@ -88,7 +90,7 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                     {
                         str = "FORWARD";
                         send_buff=0x02;
-                        x_send_tag=mystm32_writebyte(send_buff);
+                        commend=1;
                         break;
                     }
                     
@@ -177,15 +179,28 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                     }
                         
                 }
+                if(commend==1)
+                {
+                    ESP_LOGI(TAG, "start to send");
+                    x_send_tag=mystm32_writebyte(send_buff);
+                    for(int test_num=0;(test_num<3)&(x_send_tag!=ESP_OK);test_num++)
+                        x_send_tag=mystm32_writebyte(send_buff);
+                    ESP_LOGI(TAG, "start to read");
+                    vTaskDelay(pdMS_TO_TICKS(50));
+                    x_read_tag=mystm32_readbyte(&LED_status);
+                    for(int test_num=0;(test_num<3)&(x_read_tag!=ESP_OK);test_num++)
+                        x_read_tag=mystm32_readbyte(&LED_status);
+                    ESP_LOGI(TAG, "end");
+                }
                 // uart_send_bytes(&send_buff,1);
-                spilcd_fill(86, 110, 286, 150, WHITE);
                 sprintf((char *)tbuf, "%d", rmt_data);
-                spilcd_show_string(86, 110, 200, 16, 16, (char *)tbuf, BLUE);
+                spilcd_show_string(86, 50, 200, 16, 16, (char *)tbuf, BLUE);
                 sprintf((char *)tbuf, "%s", str);
-                spilcd_show_string(86, 130, 200, 16, 16, (char *)tbuf, BLUE);
-                spilcd_show_string(86, 150, 200, 16, 16, LED_MODE[LED_status], GREEN);
+                spilcd_show_string(86, 70, 200, 16, 16, (char *)tbuf, BLUE);
+                if(LED_status>0x04)
+                    LED_status=0x04;
+                spilcd_show_string(86, 90, 200, 16, 16, LED_MODE[LED_status], GREEN);
                 // send_buff=0x00;
-                ESP_LOGI(TAG, "KEYVAL = %d, Command=%04X", rmt_data, s_nec_code_command);
             }
             break;
         }
@@ -251,7 +266,10 @@ static void phone_cmd_rx(const char *cmd, size_t len, void *user_ctx)
     } else {
         ESP_LOGW(TAG, "unknown cmd: %s", buf);
     }
-    mystm32_writebyte(send_buff_wifi);
+    ESP_LOGI(TAG, "start to send");
+    x_send_tag=mystm32_writebyte(send_buff_wifi);
+    for(int test_num=0;(test_num<3)&(x_send_tag!=ESP_OK);test_num++)
+        x_send_tag=mystm32_writebyte(send_buff_wifi);
     // uart_send_bytes(&send_buff_wifi,1);
 }
 static void on_wifi_connected(void *user_ctx)
@@ -326,15 +344,12 @@ void app_main(void)
     spilcd_init();              /* LCD屏初始化 */
     rmt_nec_rx_init();          /* 红外接收初始化 */
 
-    mystm32_iic_init();
+    mystm32_iic_init();         /*stm32链接初始化*/
     uart_tx_init();
 
-    spilcd_show_string(30,  50, 200, 16, 16, "ESP32-S3", RED);
-    spilcd_show_string(30,  70, 200, 16, 16, "RMT RX TEST", RED);
-    spilcd_show_string(30,  90, 200, 16, 16, "ATOM@ALIENTEK", RED);
-    spilcd_show_string(30, 110, 200, 16, 16, "KEYVAL:", RED);
-    spilcd_show_string(30, 130, 200, 16, 16, "SYMBOL:", RED);
-    spilcd_show_string(30, 150, 200, 16, 16, "MODE:", BLUE);
+    spilcd_show_string(30, 50, 200, 16, 16, "KEYVAL:", RED);
+    spilcd_show_string(30, 70, 200, 16, 16, "SYMBOL:", RED);
+    spilcd_show_string(30, 90, 200, 16, 16, "MODE:", BLUE);
     while (1)
     {
         if (xQueueReceive(receive_queue, &rx_data, pdMS_TO_TICKS(1000)) == pdPASS)  
