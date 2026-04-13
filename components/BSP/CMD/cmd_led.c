@@ -1,3 +1,6 @@
+/*
+是配置tcp传输协议的模块
+*/  
 #include "cmd_led.h"
 
 #include <string.h>

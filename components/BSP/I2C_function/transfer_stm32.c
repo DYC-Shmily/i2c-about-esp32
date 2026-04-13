@@ -1,5 +1,5 @@
 #include "transfer_stm32.h"
-#include "iic_wifi.h"
+#include "iic_init.h"
 #include "driver/i2c_master.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"

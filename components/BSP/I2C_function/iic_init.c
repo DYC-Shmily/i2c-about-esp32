@@ -1,4 +1,4 @@
-#include "iic_wifi.h"
+#include "iic_init.h"
 
 #include "esp_log.h"
 i2c_master_bus_handle_t bus_handle_wifi=NULL;     /* 总线句柄 */

@@ -12,7 +12,7 @@
 #include "wifi_manager.h"
 #include "cmd_led.h"
 
-#include "iic_wifi.h"
+#include "iic_init.h"
 #include "transfer_stm32.h"
 static uint8_t send_buff=0x00;
 static uint8_t LED_status=0x04;
