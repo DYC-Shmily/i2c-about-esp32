@@ -6,7 +6,6 @@
 #include "xl9555.h"
 #include "rmt_nec_rx.h"
 #include <stdio.h>
-#include "EXIT.h"
 #include "myuart.h"
 
 #include "wifi_manager.h"

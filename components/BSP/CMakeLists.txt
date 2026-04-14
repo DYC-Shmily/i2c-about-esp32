@@ -3,7 +3,6 @@ set(src_dirs
             XL9555
             MYSPI
             SPILCD
-            EXIT
             UART
             RMT_RX
             WIFI
@@ -15,7 +14,6 @@ set(include_dirs
             XL9555
             MYSPI
             SPILCD
-            EXIT
             UART
             RMT_RX
             WIFI
