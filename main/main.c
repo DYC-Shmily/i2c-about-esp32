@@ -7,7 +7,7 @@
 #include "rmt_nec_rx.h"
 #include <stdio.h>
 #include "myuart.h"
-
+#include "soft_spi.h"
 #include "wifi_manager.h"
 #include "cmd_led.h"
 
@@ -181,15 +181,17 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                 if(commend==1)
                 {
                     ESP_LOGI(TAG, "start to send");
-                    x_send_tag=mystm32_writebyte(send_buff);
+                    // x_send_tag=mystm32_writebyte(send_buff);
+                    x_send_tag=soft_spi_transfer_byte(send_buff,&LED_status);
                     for(int test_num=0;(test_num<3)&(x_send_tag!=ESP_OK);test_num++)
-                        x_send_tag=mystm32_writebyte(send_buff);
-                    ESP_LOGI(TAG, "start to read");
-                    vTaskDelay(pdMS_TO_TICKS(50));
-                    x_read_tag=mystm32_readbyte(&LED_status);
-                    for(int test_num=0;(test_num<3)&(x_read_tag!=ESP_OK);test_num++)
-                        x_read_tag=mystm32_readbyte(&LED_status);
-                    ESP_LOGI(TAG, "end");
+                        // x_send_tag=mystm32_writebyte(send_buff);
+                        x_send_tag=soft_spi_transfer_byte(send_buff,&LED_status);
+                    // ESP_LOGI(TAG, "start to read");
+                    // vTaskDelay(pdMS_TO_TICKS(50));
+                    // x_read_tag=mystm32_readbyte(&LED_status);
+                    // for(int test_num=0;(test_num<3)&(x_read_tag!=ESP_OK);test_num++)
+                    //     x_read_tag=mystm32_readbyte(&LED_status);
+                    // ESP_LOGI(TAG, "end");
                 }
                 // uart_send_bytes(&send_buff,1);
                 sprintf((char *)tbuf, "%d", rmt_data);
@@ -265,7 +267,7 @@ static void phone_cmd_rx(const char *cmd, size_t len, void *user_ctx)
     } else {
         ESP_LOGW(TAG, "unknown cmd: %s", buf);
     }
-    ESP_LOGI(TAG, "start to send");
+    ESP_LOGI(TAG, "wifi_continue");
     x_send_tag=mystm32_writebyte(send_buff_wifi);
     for(int test_num=0;(test_num<3)&(x_send_tag!=ESP_OK);test_num++)
         x_send_tag=mystm32_writebyte(send_buff_wifi);
@@ -342,9 +344,9 @@ void app_main(void)
     xl9555_init();              /* 初始化按键 */
     spilcd_init();              /* LCD屏初始化 */
     rmt_nec_rx_init();          /* 红外接收初始化 */
-
+    soft_spi_init();            /*软件spi_stm32通信初始化*/
     mystm32_iic_init();         /*stm32链接初始化*/
-    uart_tx_init();
+    // uart_tx_init();
 
     spilcd_show_string(30, 50, 200, 16, 16, "KEYVAL:", RED);
     spilcd_show_string(30, 70, 200, 16, 16, "SYMBOL:", RED);
@@ -353,7 +355,8 @@ void app_main(void)
     {
         if (xQueueReceive(receive_queue, &rx_data, pdMS_TO_TICKS(1000)) == pdPASS)  
         {
-            rmt_rx_scan(rx_data.received_symbols, rx_data.num_symbols);                                     /* 解析接收符号并打印结果 */
+            rmt_rx_scan(rx_data.received_symbols, rx_data.num_symbols);  
+            ESP_LOGI(TAG, "data is receive");                                   /* 解析接收符号并打印结果 */
             ESP_ERROR_CHECK(rmt_receive(rx_channel, raw_symbols, sizeof(raw_symbols), &receive_config));    /* 重新开始接收 */
         }
         vTaskDelay(pdMS_TO_TICKS(10));
