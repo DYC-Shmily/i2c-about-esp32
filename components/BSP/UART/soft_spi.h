@@ -25,11 +25,6 @@ esp_err_t soft_spi_init(void);
 /* 基础：单字节全双工传输 */
 esp_err_t soft_spi_transfer_byte(uint8_t tx, uint8_t *rx);
 
-/* 面向 STM32 协议的封装 */
-esp_err_t soft_stm32_writebyte(uint8_t tx);
-esp_err_t soft_stm32_readbyte(uint8_t *rx);
-esp_err_t soft_stm32_write_then_read(uint8_t tx, uint8_t *rx, TickType_t wait_ticks);
-
 #ifdef __cplusplus
 }
 #endif

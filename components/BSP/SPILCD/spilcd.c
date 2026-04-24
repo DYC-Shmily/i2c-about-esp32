@@ -21,7 +21,7 @@
 #include "spilcd.h"
 #include "spilcdfont.h"
 
-DRAM_ATTR uint8_t refresh_done_flag = 0;    
+DRAM_ATTR volatile uint8_t refresh_done_flag = 0;    
 esp_lcd_panel_handle_t panel_handle = NULL;
 _spilcd_dev spilcddev;
 #define SPI_LCD_TYPE    1           /* SPI接口屏幕类型（1：2.4寸SPILCD  0：1.3寸SPILCD） */ 
@@ -158,20 +158,18 @@ void spilcd_clear(uint16_t color)
             buffer[i] = color_tmp;
         }
         
-        for (uint16_t y = 0; y < spilcddev.height; y+=40)
+        for (uint16_t y = 0; y < spilcddev.height; y += 40)
         {
+            refresh_done_flag = 0;
             esp_lcd_panel_draw_bitmap(panel_handle, 0, y, spilcddev.width, y + 40, buffer);
+
+            while (refresh_done_flag != 1)
+            {
+                vTaskDelay(1);
+            }
         }
     }
 
-    refresh_done_flag = 0;
-
-    do
-    {
-        /* 等待内部缓存刷新完成 */
-        vTaskDelay(1);
-    }
-    while (refresh_done_flag != 1);
 
     heap_caps_free(buffer);
 }
@@ -488,10 +486,9 @@ void spilcd_show_char(uint16_t x, uint16_t y, uint8_t chr, uint8_t size, uint8_t
             byte_code <<= 1; /* 移位, 以便获取下一个位的状态 */
         }
     }
-
+    refresh_done_flag = 0;
     esp_lcd_panel_draw_bitmap(panel_handle, x, y, x + ch_width, y + ch_height, (uint16_t *)pcolor);
 
-    refresh_done_flag = 0;
 
     do
     {

@@ -123,7 +123,6 @@ esp_err_t soft_spi_init(void)
 esp_err_t soft_spi_transfer_byte(uint8_t tx, uint8_t *rx)
 {
     uint8_t value = 0;
-    ESP_LOGI(TAG, "1");
     if (s_soft_spi_inited == false)
     {
         return ESP_ERR_INVALID_STATE;
@@ -137,7 +136,6 @@ esp_err_t soft_spi_transfer_byte(uint8_t tx, uint8_t *rx)
     {
         return ESP_ERR_TIMEOUT;
     }
-    ESP_LOGI(TAG, "4");
     /* 只保护一个字节事务，范围尽量小 */
     portENTER_CRITICAL(&s_soft_spi_lock);
     soft_spi_cs(0);
@@ -149,48 +147,6 @@ esp_err_t soft_spi_transfer_byte(uint8_t tx, uint8_t *rx)
     portEXIT_CRITICAL(&s_soft_spi_lock);
 
     xSemaphoreGive(s_soft_spi_mutex);
-    ESP_LOGI(TAG, "5");
     *rx = value;
     return ESP_OK;
-}
-
-esp_err_t soft_stm32_writebyte(uint8_t tx)
-{
-    uint8_t dummy_rx = 0;
-    return soft_spi_transfer_byte(tx, &dummy_rx);
-}
-
-esp_err_t soft_stm32_readbyte(uint8_t *rx)
-{
-    if (rx == NULL)
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    /* 主机发 dummy，带出从机已准备好的状态字 */
-    return soft_spi_transfer_byte(0xFF, rx);
-}
-
-esp_err_t soft_stm32_write_then_read(uint8_t tx, uint8_t *rx, TickType_t wait_ticks)
-{
-    esp_err_t ret;
-
-    if (rx == NULL)
-    {
-        return ESP_ERR_INVALID_ARG;
-    }
-
-    ret = soft_stm32_writebyte(tx);
-    if (ret != ESP_OK)
-    {
-        return ret;
-    }
-
-    if (wait_ticks > 0)
-    {
-        vTaskDelay(wait_ticks);
-    }
-
-    ret = soft_stm32_readbyte(rx);
-    return ret;
 }

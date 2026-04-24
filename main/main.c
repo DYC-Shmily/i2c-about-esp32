@@ -195,12 +195,18 @@ void rmt_rx_scan(rmt_symbol_word_t *rmt_nec_symbols, size_t symbol_num)
                 }
                 // uart_send_bytes(&send_buff,1);
                 sprintf((char *)tbuf, "%d", rmt_data);
+                ESP_LOGI(TAG, "A");
                 spilcd_show_string(86, 50, 200, 16, 16, (char *)tbuf, BLUE);
+                ESP_LOGI(TAG, "B");
                 sprintf((char *)tbuf, "%s", str);
+                ESP_LOGI(TAG, "C");
                 spilcd_show_string(86, 70, 200, 16, 16, (char *)tbuf, BLUE);
+                ESP_LOGI(TAG, "D");
                 if(LED_status>0x04)
                     LED_status=0x04;
+                ESP_LOGI(TAG, "E");
                 spilcd_show_string(86, 90, 200, 16, 16, LED_MODE[LED_status], GREEN);
+                ESP_LOGI(TAG, "F");
                 // send_buff=0x00;
             }
             break;
@@ -355,8 +361,7 @@ void app_main(void)
     {
         if (xQueueReceive(receive_queue, &rx_data, pdMS_TO_TICKS(1000)) == pdPASS)  
         {
-            rmt_rx_scan(rx_data.received_symbols, rx_data.num_symbols);  
-            ESP_LOGI(TAG, "data is receive");                                   /* 解析接收符号并打印结果 */
+            rmt_rx_scan(rx_data.received_symbols, rx_data.num_symbols);                                    /* 解析接收符号并打印结果 */
             ESP_ERROR_CHECK(rmt_receive(rx_channel, raw_symbols, sizeof(raw_symbols), &receive_config));    /* 重新开始接收 */
         }
         vTaskDelay(pdMS_TO_TICKS(10));
